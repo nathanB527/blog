@@ -2,11 +2,50 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://nathancyber.com/blog</id>
     <title>Nathan's Blog Blog</title>
-    <updated>2026-04-19T00:00:00.000Z</updated>
+    <updated>2026-12-29T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://nathancyber.com/blog"/>
     <subtitle>Nathan's Blog Blog</subtitle>
     <icon>https://nathancyber.com/img/favicon.ico</icon>
+    <entry>
+        <title type="html"><![CDATA[From Laptop to Rack Server: Moving My Homelab to a used Dell R410]]></title>
+        <id>https://nathancyber.com/blog/homelab-2</id>
+        <link href="https://nathancyber.com/blog/homelab-2"/>
+        <updated>2026-12-29T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[A new server!]]></summary>
+        <content type="html"><![CDATA[<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="a-new-server">A new server!<a href="https://nathancyber.com/blog/homelab-2#a-new-server" class="hash-link" aria-label="Direct link to A new server!" title="Direct link to A new server!" translate="no">​</a></h2>
+<p>In my previous blog post back in April, I wrote about my experiences turning an old laptop into a proper home server. Around that time, my Dad happened to attend an estate sale where he spotted an old server. Upon further inspection, it was a Dell R410. The owner claimed that everything worked on it so he bought it for me.</p>
+<p>Once he brought it home we plugged it in. We found that it had 64gb of ddr3 ram, two Intel Xeon E5620 processors, and 4 one terabyte hard drives. The server also had a PERC 6/i RAID controller! This was great news as I wanted to have some data redundancy.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="setting-up-raid">Setting up RAID<a href="https://nathancyber.com/blog/homelab-2#setting-up-raid" class="hash-link" aria-label="Direct link to Setting up RAID" title="Direct link to Setting up RAID" translate="no">​</a></h2>
+<p>RAID comes in different levels, denoted by a number, such as RAID 0, RAID 1, etc. The different levels determine the usable capacity of your drives, the fault tolerance, and read/write speeds. I wanted a balance between redundancy and usable capacity. After weighing the options, I went with RAID level 5.
+RAID 5 provides the following:</p>
+<table><thead><tr><th style="text-align:left">Attribute</th><th style="text-align:left">RAID 5 Details</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Minimum Drives</strong></td><td style="text-align:left">3</td></tr><tr><td style="text-align:left"><strong>Usable Capacity</strong></td><td style="text-align:left">N - 1</td></tr><tr><td style="text-align:left"><strong>Fault Tolerance</strong></td><td style="text-align:left">Any 1 drive</td></tr><tr><td style="text-align:left"><strong>Read / Write Speed</strong></td><td style="text-align:left">Fast reads; slower writes (due to parity calculation)</td></tr></tbody></table>
+<p>Since I had 4 drives I was able to do this level. To find out how much usable capacity I would have, I took my total amount of drives (N), 4, then subtracted 1 to get 3. Multiplying by the capacity of each drive (1 Terabyte)  leaves me with 3 TB of usable drive space. This would be plenty for what I wanted to do with my server, and was a huge upgrade over the 256gb of my old laptop server. It would also provide a fault tolerance of 1 drive, meaning if a single hard drive fails I would be able to replace it without losing any data. On a 10+ year old server, this was a must.</p>
+<p>To enable RAID 5, I started the server and pressed Ctrl+R during post. This brought me to the PERC 6/i RAID bios. From here I was able to create a new virtual disk with all 4 drives, and set it to RAID level 5. The bios utility told me the size of the virtual disk and I would have 2.727 terabytes. This was a little lower than my estimation of 3tb because the drives themselves only had 953gb of usable space as opposed to the advertised 1tb.</p>
+<p><img decoding="async" loading="lazy" src="https://nathancyber.com/assets/images/vdiskraid-124abe597eba53122e6d5ff3d6ddceca.png" width="1920" height="1440" class="img_ev3q"> Figure 1: RAID Bios showing virtual disk configuration</p>
+<h1>Ram upgrades and Proxmox installation</h1>
+<p>I remembered that I actually had some spare ddr3 laying around from an old PC. The RAM in the server at this point was 4 16gb sticks of ddr3, totaling 64gb. The extra ram I had was 2 16gb sticks ddr3, which would total 96gb. I opened up the server and installed the ram. Below is a picture of the inside of the server.</p>
+<p><img decoding="async" loading="lazy" src="https://nathancyber.com/assets/images/serverinternals2-ecc63b98e75d59a37774e7470b8bd60d.png" width="1475" height="1066" class="img_ev3q">
+Figure 2: Inside of the Dell R410, with the Ram locations labelled as well as a USB i didnt notice at the time.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="proxmox-installation">Proxmox installation<a href="https://nathancyber.com/blog/homelab-2#proxmox-installation" class="hash-link" aria-label="Direct link to Proxmox installation" title="Direct link to Proxmox installation" translate="no">​</a></h3>
+<p>The RAM was in, so it was time to install my hypervisor of choice, Proxmox. The process was the exact same as I had done before, flashing the ISO onto a usb drive with Rufus, plugging it in, going to the bios, and choosing the USB as the boot drive. But for some reason, it booted into an ESXi installer, a completely different hypervisor than the one I downloaded. I unplugged my USB and checked the boot devices again and saw that the usb with ESXi was still there. Opening up the server, I found a tiny USB stick hiding that had the ESXi installer on it. Turns out the previous owner forgot to remove it! Goes to show that used hardware will bring small leftovers from its previous life.</p>
+<p>Once I removed it I went through the setup as usual, setting the static IP, gateway ip, choosing the virtual disk as the install location, and finally hitting install. After a couple of minutes it hung. Checking the logs, it revealed that it exited with code 1 on the following command 'unsquashfs ... pve-base.squashfs'.</p>
+<p>My first thought when troubleshooting this was that maybe the ISO didn't get flashed onto the usb drive properly. I compared the .ISO from my computer, and the one on the flash drive with <code>cmp</code>, a Linux command that compares two files byte by byte. The command showed that they matched, so I tried the Proxmox installation again just to make sure it wasn't a freak accident. For some reason, it worked the second time. I didn't change anything so I am still unsure why it failed initially.</p>
+<h1>Installing the first service</h1>
+<p>The first service I set up on the new server was Navidrome, a self-hosted music streaming server I've used before. I installed it in its own LXC container, as on my old server, but changed where the music is stored. On the old laptop server the music lived on the same disk as the Navidrome container, so no other guest could use it. This time I created a thin LVM logical volume, formatted it as ext4, mounted it at <code>/mnt/music</code> on the Proxmox host, and added it to Proxmox as a directory storage named <code>music</code>. Because the data lives on the host, any LXC container can reach it through a bind mount, so Navidrome and later services share one library instead of each keeping its own copy. This also allows for an easy way to view the disk usage for the music directory through Proxmox's web interface. With the old server still on the same network, I copied the whole collection to the new volume over SSH using <code>scp</code>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="tailscale">Tailscale<a href="https://nathancyber.com/blog/homelab-2#tailscale" class="hash-link" aria-label="Direct link to Tailscale" title="Direct link to Tailscale" translate="no">​</a></h2>
+<p>There's no point in streaming music if I cant access it from outside my home network, so I installed Tailscale on the Proxmox host. Tailscale would allow me to reach my server from anywhere, without the risk of opening ports on my own router. I set up Tailscale as a subnet router, it advertises my home network to my tailnet so a phone or laptop on my tailnet can reach advertised LAN addresses such as Navidrome as if I was at home. I ran <code>tailscale up --advertise-routes=192.168.4.30,192.168.4.31</code> to begin advertising the routes, and accepted them on the Tailscale admin console. After a small hiccup with IP forwarding being disabled, I was able to load Navidrome with its LAN address from my phone on cellular data!</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="whats-next">Whats next?<a href="https://nathancyber.com/blog/homelab-2#whats-next" class="hash-link" aria-label="Direct link to Whats next?" title="Direct link to Whats next?" translate="no">​</a></h2>
+<p>Getting proxmox running on the R410 had some small hiccups, but overall it was not too difficult. The hidden ESXi usb was more comical than an actual problem, and the failed proxmox install had me scratching my head for an hour, but sometimes things are as easy as simply trying one more time. Once proxmox was installed, the rest went pretty quickly. I installed navidrome, improved my method of storage by having one shared music volume and installed tailscale.</p>
+<p>I've been making good use of this new server, but I have been a bit behind on writing it all up. I have a lot of services now, including Obsidian Livesync, pihole, Nginx Proxy Manager, Authentik, Grafana + Prometheus stack, and Wazuh. I even have an isolated cyber lab where I can not only practice attacking a target machine, but also see how different attacks look from the defending perspective in a SIEM. Over the next weeks to months I plan to publish more posts detailing my experience setting all of this up and everything ive learned from the process. Stay tuned for that, and as always thanks for reading!</p>]]></content>
+        <author>
+            <name>Nathan Bledsoe</name>
+            <uri>https://www.linkedin.com/in/nathan-bledsoe-07b9b63b2/</uri>
+        </author>
+        <category label="Networking" term="Networking"/>
+        <category label="Linux" term="Linux"/>
+        <category label="Homelab" term="Homelab"/>
+    </entry>
     <entry>
         <title type="html"><![CDATA[My first homelab]]></title>
         <id>https://nathancyber.com/blog/first-homelab</id>
@@ -42,6 +81,7 @@
         </author>
         <category label="Networking" term="Networking"/>
         <category label="Linux" term="Linux"/>
+        <category label="Homelab" term="Homelab"/>
     </entry>
     <entry>
         <title type="html"><![CDATA[Secure Password Manager Writeup]]></title>
@@ -52,6 +92,7 @@
         <content type="html"><![CDATA[<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="challenge-information">Challenge information<a href="https://nathancyber.com/blog/secure-password-manager#challenge-information" class="hash-link" aria-label="Direct link to Challenge information" title="Direct link to Challenge information" translate="no">​</a></h3>
 <p>CTF@CIT
 This challenge was in the reverse engineering category, and provided the binary "reallysecurepasswordmanager".  The challenge was made by <strong>ronnie</strong>.</p>
+<p>To participate in next years CTF, please visit <a href="https://ctf.cyber-cit.club/" target="_blank" rel="noopener noreferrer" class="">https://ctf.cyber-cit.club/</a></p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="first-steps">First steps<a href="https://nathancyber.com/blog/secure-password-manager#first-steps" class="hash-link" aria-label="Direct link to First steps" title="Direct link to First steps" translate="no">​</a></h3>
 <p>The first thing I did was run the binary.</p>
 <p><img decoding="async" loading="lazy" src="https://nathancyber.com/assets/images/step1-950ff3abb83de07bdafbef44c046ffe6.png" width="902" height="917" class="img_ev3q"></p>
