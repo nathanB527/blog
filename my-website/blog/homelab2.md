@@ -39,17 +39,23 @@ To enable RAID 5, I started the server and pressed Ctrl+R during post. This brou
 
 I remembered that I actually had some spare ddr3 laying around from an old PC. The RAM in the server at this point was 4 16gb sticks of ddr3, totaling 64gb. The extra ram I had was 2 16gb sticks ddr3, which would total 96gb. I opened up the server and installed the ram. Below is a picture of the inside of the server.
 
-![](/img/homelab2/serverinternals2.png)
-Figure 2: Inside of the Dell R410, with the Ram locations labelled as well as a USB i didnt notice at the time. 
+
 
 
 ### Proxmox installation
 
-The RAM was in, so it was time to install my hypervisor of choice, Proxmox. The process was the exact same as I had done before, flashing the ISO onto a usb drive with Rufus, plugging it in, going to the bios, and choosing the USB as the boot drive. But for some reason, it booted into an ESXi installer, a completely different hypervisor than the one I downloaded. I unplugged my USB and checked the boot devices again and saw that the usb with ESXi was still there. Opening up the server, I found a tiny USB stick hiding that had the ESXi installer on it. Turns out the previous owner forgot to remove it! Goes to show that used hardware will bring small leftovers from its previous life.
-
-Once I removed it I went through the setup as usual, setting the static IP, gateway ip, choosing the virtual disk as the install location, and finally hitting install. After a couple of minutes it hung. Checking the logs, it revealed that it exited with code 1 on the following command 'unsquashfs ... pve-base.squashfs'. 
+The RAM was in, so it was time to install my hypervisor of choice, Proxmox. The process was the exact same as I had done before, flashing the ISO onto a usb drive with Rufus, plugging it in, going to the bios, and choosing the USB as the boot drive. I went through the install as normal setting the static IP, gateway ip, choosing the virtual disk as the install location, and finally hitting install. After a couple of minutes it hung. Checking the logs, it revealed that it exited with code 1 on the following command 'unsquashfs ... pve-base.squashfs'. 
 
 My first thought when troubleshooting this was that maybe the ISO didn't get flashed onto the usb drive properly. I compared the .ISO from my computer, and the one on the flash drive with `cmp`, a Linux command that compares two files byte by byte. The command showed that they matched, so I tried the Proxmox installation again just to make sure it wasn't a freak accident. For some reason, it worked the second time. I didn't change anything so I am still unsure why it failed initially. 
+
+# Surprise, its ESXi!?
+
+Proxmox was now installed, so I removed the installation media and rebooted the server. But for some reason, it booted into an ESXi installer, a completely different hypervisor than the one I downloaded. I unplugged my USB and checked the boot devices again and saw that the usb with ESXi was still there. Opening up the server, I found a tiny USB stick hiding that had the ESXi installer on it and removed it. Turns out the previous owner forgot to remove it! Goes to show that used hardware can bring small leftovers from its previous life.
+
+![](/img/homelab2/serverinternals2.png)
+Figure 2: Inside of the Dell R410, with the Ram locations labelled as well as a USB with ESXi that I didnt notice at the time. 
+
+After that funny little mishap I rebooted and finally got into proxmox. 
 
 # Installing the first service
 
