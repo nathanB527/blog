@@ -17,6 +17,9 @@ This challenge was in the reverse engineering category, and provided the binary 
 
 To participate in next years CTF, please visit https://ctf.cyber-cit.club/
 
+![](/img/passman/image.png) 
+
+
 
 ### First steps
 The first thing I did was run the binary. 
